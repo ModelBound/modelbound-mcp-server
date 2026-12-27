@@ -1,20 +1,15 @@
 # modelbound-mcp
 
-> Local-first MCP server for agent skills. Validate, lint, diff, and convert agent skill files across Cursor, Claude, Codex, Kiro, Windsurf, VS Code, and Amazon Q — no account required. Optional cloud sync with [ModelBound](https://modelbound.co).
+> Lets any agent check its own skills, and converts them between Cursor, Claude, Codex, Kiro, Windsurf, VS Code and Amazon Q formats. Free, local and open source.
 
 [![npm](https://img.shields.io/npm/v/modelbound-mcp.svg)](https://www.npmjs.com/package/modelbound-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![ModelBound Skill Checks](https://modelbound.co/api/badge/skills.svg?repo=ModelBound/modelbound-mcp-server)](https://modelbound.co/connect/github-actions?repo=ModelBound/modelbound-mcp-server)
-
-## Why ModelBound?
-
-AI tools come and go. You might use Cursor today, switch to Claude Code tomorrow, and try Kiro next week — but your skills, rules, and context shouldn't be locked into any one of them. ModelBound gives you a single place to store and manage your agent skills, so you can move between tools freely without rebuilding your setup each time. Write a skill once, sync it everywhere, and get more value out of every AI subscription you're already paying for.
 
 ## What it does
 
-`modelbound-mcp` is a small [Model Context Protocol](https://modelcontextprotocol.io) server you run locally over stdio. It exposes tools to your IDE / agent using **dot-notation naming** for navigable discovery:
+`modelbound-mcp` is a small [Model Context Protocol](https://modelcontextprotocol.io) server you run on your own computer. It lets an agent check a skill before using it, and convert skills between editors.
 
-**Local (no API key, no network):**
+**No account needed, nothing uploaded:**
 - `ide.detectLayout` — find which IDE conventions your repo uses
 - `skills.listLocal`, `skills.readLocal`, `skills.writeLocal`
 - `skills.lint` — front-matter, token count, broken links, TODO scan, pass / warn / fail checks (scanner **h5**)
@@ -23,10 +18,11 @@ AI tools come and go. You might use Cursor today, switch to Claude Code tomorrow
 - `skills.scaffold` — create a skill with default scope constraints
 - `skills.reviewStatus`, `skills.reviewRequest`, `skills.reviewApprove`, `skills.reviewReject`, `skills.reviewGate`
 - `skills.validateFormat` — agentskills.io compliance
+- `check_harness` with a `path`: is a local skill safe to run unattended?
 - `skills.convert` — translate between IDE formats (e.g. Cursor → Claude)
 - `skills.diff` — compare a local skill with its cloud counterpart
 
-**Cloud (with `MODELBOUND_API_KEY`):**
+**With the paid [ModelBound platform](https://modelbound.co/platform) and `MODELBOUND_API_KEY`:**
 - `cloud.pullSkill`, `cloud.pushSkill`, `cloud.search`
 - `cloud.listSkills` — now accepts `ai_type` and `source_platform` filters; every row includes `ai_type`, `source_platform`, `source_path`, and `repo`
 - `cloud.resourceTree` — returns the team's full hierarchy grouped by platform → top-level dir (`.claude/skills`, `.cursor/rules`, `.kiro/steering`, …) → files. Use this before `cloud.listSkills` when an orchestrator needs to map context before loading.
@@ -64,14 +60,13 @@ npm i -g modelbound-mcp
   "mcpServers": {
     "modelbound": {
       "command": "npx",
-      "args": ["-y", "modelbound-mcp"],
-      "env": { "MODELBOUND_API_KEY": "mb_live_..." }
+      "args": ["-y", "modelbound-mcp"]
     }
   }
 }
 ```
 
-`MODELBOUND_API_KEY` is optional. Without it, local tools still work.
+To use the platform tools too, add `"env": { "MODELBOUND_API_KEY": "mb_live_..." }`.
 
 See [`examples/`](./examples) for Claude Desktop, Kiro, Windsurf, and VS Code configs.
 
@@ -90,6 +85,7 @@ modelbound-mcp convert --from cursor --to claude ./rule.mdc > out.md
 
 ```bash
 npm test              # unit tests (registry parity, checks, review, harness)
+npm run test:install  # packs, installs and runs it in an empty folder
 npm run smoke         # local MCP tools + CLI subcommands (+ cloud if MODELBOUND_API_KEY set)
 npm run test:e2e      # offline anti-slop / review lifecycle
 ```

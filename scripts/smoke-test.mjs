@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
@@ -52,8 +52,8 @@ async function loadTools(cwd, apiKey) {
   if (apiKey) process.env.MODELBOUND_API_KEY = apiKey;
   else delete process.env.MODELBOUND_API_KEY;
 
-  const { allMcpTools } = await import(path.join(dist, "toolRegistry.js"));
-  const { CloudClient } = await import(path.join(dist, "proxy.js"));
+  const { allMcpTools } = await import(pathToFileURL(path.join(dist, "toolRegistry.js")).href);
+  const { CloudClient } = await import(pathToFileURL(path.join(dist, "proxy.js")).href);
 
   const cloud = CloudClient.fromEnv();
   const bundle = {

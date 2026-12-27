@@ -7,13 +7,14 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { CloudClient } from "./proxy.js";
 import { allMcpTools } from "./toolRegistry.js";
+import { VERSION } from "./lib/version.js";
 
 const cwd = process.cwd();
 const cloud = CloudClient.fromEnv();
 const tools = allMcpTools(cloud);
 
 const server = new Server(
-  { name: "modelbound-mcp", version: "0.9.0" },
+  { name: "modelbound-mcp", version: VERSION },
   { capabilities: { tools: {} } },
 );
 

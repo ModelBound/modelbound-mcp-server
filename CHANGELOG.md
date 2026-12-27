@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.10.0
+
+### Added
+- `check_harness` accepts a `path` and checks a local skill with no account.
+- `modelbound-mcp --version`.
+- Tests of the platform tools with a plan, without one, with a rejected key and with no connection, and of every conversion between formats.
+- Tests on macOS, Windows and Linux, including a clean install and a real server start.
+
+### Changed
+- `lint` fails on unsafe instructions, the same as `modelbound check`.
+- Tools that need the platform say so, and name the ones that don't.
+
+### Fixed
+- `check_harness` with a `skill_id` returns the platform's answer. It always said there was no result.
+- A refused or failed platform call says why in one sentence.
+- Files with Windows line endings are read correctly.
+- `lint <folder>` no longer skips `.agents`, `.github` and `.amazonq`.
+
 ## 0.9.0 — 2026-10-13
 
 ### Added

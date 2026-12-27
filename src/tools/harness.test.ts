@@ -1,45 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CloudClient } from "../proxy.js";
 import { harnessTools } from "./harness.js";
 
-test("check_harness returns unknown when pipeline has no safety block", async () => {
-  const cloud = {
-    callTool: async () => ({ stage_results: { test: { details: {} } } }),
-  } as any;
-  const [tool] = harnessTools(cloud);
-  const out = (await tool.handler({ skill_id: "demo-skill" })) as {
-    status: string;
-    ready: boolean;
-  };
-  assert.equal(out.status, "unknown");
-  assert.equal(out.ready, false);
+const cloud = (data: Record<string, unknown>) => ({ callToolData: async (name: string) => (name === "get_skill" ? { skill_id: "id" } : data) }) as unknown as CloudClient;
+const check = (data: Record<string, unknown>) => harnessTools(cloud(data))[0].handler({ skill_id: "demo" }) as Promise<{ status: string; ready: boolean; cautions?: unknown[] }>;
+
+test("a skill that was never tested is not ready", async () => {
+  const r = await check({ cleared: false, status: "unknown" });
+  assert.equal(r.status, "unknown");
+  assert.equal(r.ready, false);
 });
 
-test("check_harness maps safety pillar result", async () => {
-  const cloud = {
-    callTool: async () => ({
-      stage_results: {
-        test: {
-          details: {
-            safety: {
-              status: "pass",
-              score: 88,
-              summary: "ok",
-              pillars: { context: "pass" },
-              checks: [{ status: "fail", id: "trust" }],
-            },
-          },
-        },
-      },
-    }),
-  } as any;
-  const [tool] = harnessTools(cloud);
-  const out = (await tool.handler({ skill_id: "uuid" })) as {
-    status: string;
-    ready: boolean;
-    blocking: unknown[];
-  };
-  assert.equal(out.status, "pass");
-  assert.equal(out.ready, true);
-  assert.equal(out.blocking.length, 1);
+test("passing checks alone are not ready until the platform clears the skill", async () => {
+  assert.equal((await check({ status: "pass", cleared: false, pillars: { context: "pass" }, blocking: [] })).ready, false);
+  assert.equal((await check({ status: "pass", cleared: true, pillars: { context: "pass" }, blocking: [] })).ready, true);
+  assert.equal((await check({ status: "warn", cleared: false, pillars: { verification: "warn" }, blocking: [{ status: "warn" }] })).cautions?.length, 1);
 });

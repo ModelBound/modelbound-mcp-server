@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ALL_ADAPTERS, detectAdapters, getAdapter, listAdapterFiles } from "./adapters/index.js";
+import { VERSION } from "./lib/version.js";
 import { lintSkill, validateAgentSkillsFormat } from "./lib/lint.js";
 
 const args = process.argv.slice(2);
@@ -19,11 +20,13 @@ if (!cmd) {
 } else if (cmd === "validate") {
   const file = args[1];
   if (!file) die("Usage: modelbound-mcp validate <file>");
+  if (!fs.existsSync(file!)) die(`Nothing found at ${file}`);
   const report = validateAgentSkillsFormat(fs.readFileSync(file, "utf8"));
   printReport(file, report);
   process.exit(report.ok ? 0 : 1);
 } else if (cmd === "lint") {
   const target = args[1] ?? ".";
+  if (!fs.existsSync(target)) die(`Nothing found at ${target}`);
   const stat = fs.statSync(target);
   let failed = false;
   const files = stat.isDirectory()
@@ -60,6 +63,8 @@ if (!cmd) {
       console.log(`${a.id}\t${path.relative(process.cwd(), f)}`);
     }
   }
+} else if (cmd === "--version" || cmd === "-v") {
+  console.log(VERSION);
 } else if (cmd === "--help" || cmd === "-h") {
   console.log(`modelbound-mcp — local-first MCP server + CLI for agent skills
 
@@ -69,7 +74,7 @@ Subcommands:
   detect                          List IDE layouts found in the current directory
   ls                              List all skill files across detected layouts
   validate <file>                 Validate a skill against the agentskills.io standard
-  lint <file|dir>                 Run the full linter (front-matter, size, links, TODOs)
+  lint <file|dir>                 Check format, size, links and safety
   convert --from X --to Y <file>  Convert between IDE formats (writes to stdout)
 
 Adapters: ${ALL_ADAPTERS.map((a) => a.id).join(", ")}
@@ -88,7 +93,7 @@ function die(msg: string): never {
 function walk(dir: string): string[] {
   const out: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") && entry.name !== ".cursor" && entry.name !== ".claude" && entry.name !== ".codex" && entry.name !== ".kiro" && entry.name !== ".windsurf") continue;
+    if (entry.name === ".git" || entry.name === "node_modules") continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...walk(full));
     else if (entry.isFile()) out.push(full);
