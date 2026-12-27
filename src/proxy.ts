@@ -10,6 +10,7 @@ let nextId = 1;
 
 type ToolCallResult = {
   content?: { type: string; text?: string }[];
+  structuredContent?: { error?: unknown; message?: unknown };
   isError?: boolean;
 };
 
@@ -19,6 +20,7 @@ function unwrapToolResult(result: unknown): unknown {
   const r = result as ToolCallResult;
   if (!Array.isArray(r.content)) return result;
   if (r.isError) {
+    if (typeof r.structuredContent?.message === "string") throw new Error(r.structuredContent.message);
     const msg = r.content.map((c) => c.text ?? "").filter(Boolean).join("\n");
     throw new Error(msg || "ModelBound tool error");
   }
@@ -54,6 +56,8 @@ export class CloudClient {
         Authorization: `Bearer ${this.apiKey}`,
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }),
+    }).catch(() => {
+      throw new Error("Couldn't reach ModelBound. The skills.* tools and check_harness with a path still work.");
     });
     const contentType = res.headers.get("content-type") ?? "";
     let raw = await res.text();
@@ -66,7 +70,10 @@ export class CloudClient {
       raw = dataLines[dataLines.length - 1] ?? "";
     }
     if (!res.ok) {
-      throw new Error(`ModelBound cloud returned ${res.status}: ${raw}`);
+      if (res.status === 401) throw new Error("ModelBound didn't accept MODELBOUND_API_KEY. Check the key, or create a new one at https://modelbound.co/settings/api-keys");
+      let reason: string | undefined;
+      try { reason = (JSON.parse(raw) as { error_description?: string }).error_description; } catch { /* not JSON */ }
+      throw new Error(reason ?? `ModelBound returned HTTP ${res.status}. Try again in a moment.`);
     }
     let body: { result?: unknown; error?: { message: string } } = {};
     if (raw) {
@@ -82,5 +89,12 @@ export class CloudClient {
 
   async callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
     return unwrapToolResult(await this.call("tools/call", { name, arguments: args }));
+  }
+
+  /** The tool's data rather than its text, for tools that return both. */
+  async callToolData(name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const result = await this.call("tools/call", { name, arguments: args });
+    unwrapToolResult(result); // throws when the platform refused
+    return (result as { structuredContent?: Record<string, unknown> } | null)?.structuredContent ?? {};
   }
 }

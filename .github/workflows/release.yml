@@ -3,21 +3,25 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+permissions:
+  contents: read
 jobs:
+  # Nothing is released unless every test passes on every system.
+  test:
+    uses: ./.github/workflows/ci.yml
   publish:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          registry-url: https://registry.npmjs.org/
-      - run: npm ci
-      - run: npm run build
-      - run: npm run smoke
-      - run: npm publish --provenance --access public
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --no-audit --no-fund
+      - run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

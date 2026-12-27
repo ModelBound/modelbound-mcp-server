@@ -1,4 +1,5 @@
 import matter from "gray-matter";
+import { staticScan } from "./flightCheck.js";
 
 /** Rough token estimate: 1 token ≈ 4 characters of English text. */
 export function estimateTokens(text: string): number {
@@ -80,6 +81,11 @@ export function lintSkill(raw: string, opts?: { maxTokens?: number }): LintRepor
       rule: "todo",
       message: "Contains TODO/FIXME markers.",
     });
+  }
+
+  // An unsafe instruction fails the lint, the same as `modelbound check`.
+  for (const f of staticScan(raw).findings.filter((f) => f.severity === "blocking")) {
+    issues.push({ severity: "error", rule: f.id, message: `${f.title}${f.line ? ` (line ${f.line})` : ""}. ${f.fix}` });
   }
 
   return {

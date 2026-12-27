@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
@@ -39,7 +39,7 @@ async function main() {
   const ctx = { cwd: fixtureDir };
 
   try {
-    const { localTools } = await import(path.join(dist, "tools/local.js"));
+    const { localTools } = await import(pathToFileURL(path.join(dist, "tools/local.js")).href);
     const tools = localTools(null);
 
     const skillRel = ".cursor/skills/e2e-skill/SKILL.md";

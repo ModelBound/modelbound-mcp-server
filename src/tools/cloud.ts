@@ -3,7 +3,7 @@ import { CloudClient } from "../proxy.js";
 const requireCloud = (client: CloudClient | null): CloudClient => {
   if (!client) {
     throw new Error(
-      "This tool requires MODELBOUND_API_KEY. Get one at https://modelbound.co/settings/api-keys",
+      "This tool uses the ModelBound platform, which needs a plan and MODELBOUND_API_KEY. See https://modelbound.co/platform. The skills.* tools and check_harness with a path work without one.",
     );
   }
   return client;
